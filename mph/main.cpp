@@ -3916,6 +3916,50 @@ GradedMatrix translateOutputMatrix(Matrix& matrix){
     return graded_matrix;
 }
 
+std::vector<int> grade_to_int_vector(const grade_t& grade){
+    std::vector<int> out;
+    for(size_t i=0; i<grade.size(); i++){
+        out.push_back((int)grade[i]);
+    }
+    return out;
+}
+
+GradedMatrix minimal_presentation_graded(Matrix& high_matrix, Matrix& low_matrix){
+    /* Minimal presentation of the homology of  C ->^{high_matrix} A ->^{low_matrix} B, with
+     row_grades listed in the order of the row indices used in 'matrix'. Two parameters use
+     computeKernel_2p and compute_presentation_2p, three use computeMinimalPresentation_3p, and
+     any other number uses computeMinimalPresentation. */
+    GradedMatrix graded_matrix;
+    if(low_matrix.empty()){
+        return graded_matrix; // A = 0, so the homology is 0.
+    }
+    size_t n_parameters = low_matrix[0].grade.size();
+    if(n_parameters == 2){
+        Matrix kernel = computeKernel_2p(low_matrix);
+        std::pair<Matrix, hash_map<size_t, grade_t>> presentation = compute_presentation_2p(high_matrix, kernel);
+        graded_matrix = translateOutputMatrix(presentation.first);
+        // compute_presentation_2p numbers the rows of its matrix 0, 1, ... in increasing order of
+        // the keys of the returned (unordered) row-grade map.
+        std::vector<size_t> rows;
+        for(auto& entry : presentation.second){
+            rows.push_back(entry.first);
+        }
+        std::sort(rows.begin(), rows.end());
+        for(size_t row : rows){
+            graded_matrix.row_grades.push_back(grade_to_int_vector(presentation.second[row]));
+        }
+    }else{
+        std::pair<Matrix, std::vector<grade_t>> presentation = n_parameters == 3
+            ? computeMinimalPresentation_3p(high_matrix, low_matrix)
+            : computeMinimalPresentation(high_matrix, low_matrix);
+        graded_matrix = translateOutputMatrix(presentation.first);
+        for(auto& grade : presentation.second){
+            graded_matrix.row_grades.push_back(grade_to_int_vector(grade));
+        }
+    }
+    return graded_matrix;
+}
+
 GradedMatrix compute_kernel(std::vector<std::vector<int>>& matrix, std::vector<std::vector<int>>& row_grades, std::vector<std::vector<int>>& column_grades){
     Matrix M = translateInputMatrix(matrix, column_grades);
     Matrix kernel;
@@ -3944,25 +3988,11 @@ GradedMatrix presentation_FIrep(std::vector<std::vector<int>>& high_matrix, std:
     Matrix M_h = translateInputMatrix(high_matrix, column_grades_h);
     Matrix M_l = translateInputMatrix(low_matrix, column_grades_l);
     auto start = std::chrono::high_resolution_clock::now();
-    std::pair<Matrix, hash_map<size_t, grade_t>> presentation_output;
-    if(M_l.size()>0 && M_l[0].grade.size()==2){
-        Matrix kernel = computeKernel_2p(M_l);
-        presentation_output = compute_presentation_2p(M_h, kernel);
-    }else{
-        std::pair<Matrix, std::vector<grade_t>> minimal_presentation = computeMinimalPresentation_3p(M_h, M_l);
-    }
+    GradedMatrix graded_matrix = minimal_presentation_graded(M_h, M_l);
     auto stop = std::chrono::high_resolution_clock::now();
     auto duration = std::chrono::duration_cast<std::chrono::seconds>(stop - start);
     
     std::cout << "Time elapsed: " << duration.count() << " seconds" << std::endl;
-    GradedMatrix graded_matrix = translateOutputMatrix(presentation_output.first);
-    for(std::pair<size_t, grade_t> entry : presentation_output.second){
-        std::vector<int> row_grade;
-        for(size_t grade_index=0; grade_index<entry.second.size(); grade_index++){
-            row_grade.push_back((int)entry.second[grade_index]);
-        }
-        graded_matrix.row_grades.push_back(row_grade);
-    }
     return graded_matrix;
 }
 
@@ -3976,23 +4006,7 @@ GradedMatrix presentation_dm(std::vector<std::vector<std::vector<input_t>>>& dis
     for(auto& column : boundary_matrices.second){
         input_copy.push_back(SignatureColumn(column.grade, 0, column));
     }
-    std::pair<Matrix, hash_map<size_t, grade_t>> presentation;
-    if(boundary_matrices.second.size()>0 && boundary_matrices.second[0].grade.size()==2){
-        Matrix kernel = computeKernel_2p(boundary_matrices.second);
-        presentation = compute_presentation_2p(boundary_matrices.first, kernel);
-    }else{
-        std::pair<Matrix, Matrix> gbs = computeGroebnerBases(boundary_matrices.second);
-        std::pair<Matrix, std::vector<grade_t>> minimal_presentation = computeMinimalPresentation_3p(boundary_matrices.first, gbs.second);
-    }
-    GradedMatrix graded_matrix = translateOutputMatrix(presentation.first);
-    for(std::pair<size_t, grade_t> entry : presentation.second){
-        std::vector<int> row_grade;
-        for(size_t grade_index=0; grade_index<entry.second.size(); grade_index++){
-            row_grade.push_back((int)entry.second[grade_index]);
-        }
-        graded_matrix.row_grades.push_back(row_grade);
-    }
-    return graded_matrix;
+    return minimal_presentation_graded(boundary_matrices.first, boundary_matrices.second);
 }
 
 GradedMatrix presentation(std::vector<std::vector<input_t>>& _points, std::vector<int>& _metrics, std::vector<input_t>& _max_metric_values, std::vector<int>& _filters, int hom_dim){
@@ -4023,22 +4037,7 @@ GradedMatrix presentation(std::vector<std::vector<input_t>>& _points, std::vecto
     for(auto& column : boundary_matrices.second){
         input_copy.push_back(SignatureColumn(column.grade, 0, column));
     }
-    std::pair<Matrix, hash_map<size_t, grade_t>> presentation;
-    if(boundary_matrices.second.size()>0 && boundary_matrices.second[0].grade.size()==2){
-        Matrix kernel = computeKernel_2p(boundary_matrices.second);
-        presentation = compute_presentation_2p(boundary_matrices.first, kernel);
-    }else{
-        std::pair<Matrix, std::vector<grade_t>> minimal_presentation = computeMinimalPresentation_3p(boundary_matrices.first, boundary_matrices.second);
-    }
-    GradedMatrix graded_matrix = translateOutputMatrix(presentation.first);
-    for(std::pair<size_t, grade_t> entry : presentation.second){
-        std::vector<int> row_grade;
-        for(size_t grade_index=0; grade_index<entry.second.size(); grade_index++){
-            row_grade.push_back((int)entry.second[grade_index]);
-        }
-        graded_matrix.row_grades.push_back(row_grade);
-    }
-    return graded_matrix;
+    return minimal_presentation_graded(boundary_matrices.first, boundary_matrices.second);
 }
 
 std::vector<int> translate_grade(grade_t _grade) {
