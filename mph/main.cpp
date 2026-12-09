@@ -1545,6 +1545,10 @@ Matrix computeKernel_2p(std::vector<SignatureColumn>& columns){
     
     for(size_t i=0; i<columns.size(); i++){
         Syz.push_back(std::vector<signature_t>());
+        if(columns[i].get_pivot_index() == -1){
+            syzygies.push_back(std::move(columns[i].syzygy));
+            Syz[i].push_back(signature_t(columns[i].grade, syzygies.size()-1));
+        }
     }
     
     /* Main algorithm that iterates through the index set */
@@ -3111,13 +3115,8 @@ std::pair<Matrix, hash_map<size_t, grade_t>> compute_presentation_2p(Matrix& ima
     
     std::cout << "Expressing the image columns in terms of the kernel...";
     
-    hash_map<size_t, size_t> index_map_low, index_map_high;
     for(size_t i=0; i<generating_set_kernel.size(); i++){
         generating_set_kernel[i].signature_index = i;
-        index_map_high[generating_set_kernel[i].grade.back()] = i;
-        if(index_map_low.find(generating_set_kernel[i].grade.back()) == index_map_low.end()){
-            index_map_low[generating_set_kernel[i].grade.back()] = i;
-        }
     }
     
     
@@ -3136,7 +3135,12 @@ std::pair<Matrix, hash_map<size_t, grade_t>> compute_presentation_2p(Matrix& ima
         grade_t& v = column.grade;
         
         /* Initialize Macaulay matrix */
-        for( size_t i=0; i<=index_map_high[v.back()]; i++ ){
+        const auto active_kernel_count = std::upper_bound(
+            generating_set_kernel.begin(), generating_set_kernel.end(), v.back(),
+            [](const auto grade, const auto& generator) {
+                return grade < generator.grade.back();
+            }) - generating_set_kernel.begin();
+        for( size_t i=0; i<static_cast<size_t>(active_kernel_count); i++ ){
             if(generating_set_kernel[i].size()>0 && generating_set_kernel[i].grade[0] <= v[0]){
                 pivot = generating_set_kernel[i].get_pivot().get_index();
                 if(pivot_map[pivot] > -1 && pivot_map[pivot] < i){
