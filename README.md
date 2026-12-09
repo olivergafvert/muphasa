@@ -24,3 +24,9 @@ To install Muphasa you need CMake. There are two options:
   ./mph ../mph/examples/example1.txt
   ./mph --firep ../mph/examples/example2.firep
   ```
+## Acknowledgments
+
+We thank the following contributors for identifying and fixing bugs in Muphasa. Their fixes have been incorporated into this repository:
+
+- Katherine Benjamin and Silviana Amethyst ([Muphasa fork](https://github.com/katherine-benjamin/muphasa)).
+- David Loiseaux ([Multipers](https://github.com/davidlapous/multipers)).
