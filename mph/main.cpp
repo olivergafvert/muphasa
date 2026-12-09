@@ -7,6 +7,7 @@
 //
 
 #include <algorithm>
+#include <stdexcept>
 #include <cassert>
 #include <cmath>
 #include <fstream>
@@ -260,7 +261,7 @@ std::pair<Matrix, Matrix> computeGroebnerBases_gradeopt_min(std::vector<Signatur
     while(!grades.empty()){
         grade_t v = grades.top();
         grades.pop();
-        while(v == grades.top()){
+        while(!grades.empty() && v == grades.top()){
             grades.pop();
         }
         
@@ -471,7 +472,7 @@ std::pair<Matrix, Matrix> computeGroebnerBases_gradeopt(std::vector<SignatureCol
     while(!grades.empty()){
         grade_t v = grades.top();
         grades.pop();
-        while(v == grades.top()){
+        while(!grades.empty() && v == grades.top()){
             grades.pop();
         }
         size_t grade_hash = grade_hasher(v);
@@ -657,7 +658,7 @@ Matrix computekernel_gradeopt(std::vector<SignatureColumn>& columns){
     while(!grades.empty()){
         grade_t v = grades.top();
         grades.pop();
-        while(v == grades.top()){
+        while(!grades.empty() && v == grades.top()){
             grades.pop();
         }
         iter_index++;
@@ -1038,7 +1039,7 @@ std::pair<Matrix, std::vector<std::pair<grade_t, std::vector<size_t>>>> ImageGB_
     while(!grades.empty()){
         grade_t v = grades.top();
         grades.pop();
-        while(v == grades.top()){
+        while(!grades.empty() && v == grades.top()){
             grades.pop();
         }
         
@@ -1250,7 +1251,7 @@ CompressedLandscape computeCompressedLandscape(std::vector<SignatureColumn>& pre
     while(!grades.empty()){
         grade_t v = grades.top();
         grades.pop();
-        while(v == grades.top()){
+        while(!grades.empty() && v == grades.top()){
             grades.pop();
         }
         
@@ -1544,11 +1545,21 @@ Matrix computeKernel_2p(std::vector<SignatureColumn>& columns){
     
     for(size_t i=0; i<columns.size(); i++){
         Syz.push_back(std::vector<signature_t>());
+        if(columns[i].get_pivot_index() == -1){
+            syzygies.push_back(std::move(columns[i].syzygy));
+            Syz[i].push_back(signature_t(columns[i].grade, syzygies.size()-1));
+        }
     }
     
     /* Main algorithm that iterates through the index set */
     index_t pivot;
-    std::vector<index_t> pivot_map(columns.size(), -1);
+    index_t max_pivot=0;
+    for(auto& column : columns){
+        if(max_pivot < column.get_pivot().get_index()){
+            max_pivot = column.get_pivot().get_index();
+        }
+    }
+    std::vector<index_t> pivot_map(max_pivot+1, -1);
     
     while(grade_iterator.has_next()){
         grade_t& v = grade_iterator.next();
@@ -1755,7 +1766,7 @@ Matrix compute_syzygy_module(Matrix groebner_basis){
                 index_t pivot = column_to_reduce.get_pivot().get_index();
                 while(pivot != -1){
                     if(pivot_partition.find(pivot) == pivot_partition.end()){
-                        throw "Unkown pivot.";
+                        throw std::runtime_error("Unkown pivot.");
                     }
                     bool has_reduced = false;
                     for(auto& column : pivot_partition[pivot]){
@@ -1767,7 +1778,7 @@ Matrix compute_syzygy_module(Matrix groebner_basis){
                         }
                     }
                     if(!has_reduced){
-                        throw "Could not reduce column.";
+                        throw std::runtime_error("Could not reduce column.");
                     }
                     pivot = column_to_reduce.get_pivot().get_index();
                 }
@@ -2230,7 +2241,7 @@ std::pair<Matrix, std::vector<grade_t>> computeMinimalPresentation(Matrix& image
     int iter_index = 0;
     while(!grades.empty()){
         grade_t v = grades.top();
-        while(v == grades.top()){
+        while(!grades.empty() && v == grades.top()){
             grades.pop();
         }
     
@@ -2490,7 +2501,7 @@ std::pair<Matrix, std::vector<grade_t>> computeMinimalPresentation(Matrix& image
                         if(is_new){
                             SignatureColumn working_column = gb_columns[column_index];
                             SyzColumn syz_column = SyzColumn();
-                            syz_column.push(column_entry_t(1, column_index));
+                            syz_column.push(column_entry_t(1, i));
                             SignatureColumn syz(working_column.grade, GBH.size(), syz_column);
                             syz.syzygy.push(column_entry_t(1, GBH.size()));
                             GBH.push_back(std::vector<signature_t>());
@@ -2686,7 +2697,7 @@ std::pair<Matrix, std::vector<grade_t>> computeMinimalPresentation_3p(Matrix& im
     int iter_index = 0;
     while(!grades.empty()){
         grade_t v = grades.top();
-        while(v == grades.top()){
+        while(!grades.empty() && v == grades.top()){
             grades.pop();
         }
     
@@ -2983,7 +2994,7 @@ std::pair<Matrix, std::vector<grade_t>> computeMinimalPresentation_3p(Matrix& im
                         if(is_new){
                             SignatureColumn working_column = gb_columns[column_index];
                             SyzColumn syz_column = SyzColumn();
-                            syz_column.push(column_entry_t(1, column_index));
+                            syz_column.push(column_entry_t(1, i));
                             SignatureColumn syz(working_column.grade, GBH.size(), syz_column);
                             syz.syzygy.push(column_entry_t(1, GBH.size()));
                             GBH.push_back(std::vector<signature_t>());
@@ -3104,13 +3115,8 @@ std::pair<Matrix, hash_map<size_t, grade_t>> compute_presentation_2p(Matrix& ima
     
     std::cout << "Expressing the image columns in terms of the kernel...";
     
-    hash_map<size_t, size_t> index_map_low, index_map_high;
     for(size_t i=0; i<generating_set_kernel.size(); i++){
         generating_set_kernel[i].signature_index = i;
-        index_map_high[generating_set_kernel[i].grade.back()] = i;
-        if(index_map_low.find(generating_set_kernel[i].grade.back()) == index_map_low.end()){
-            index_map_low[generating_set_kernel[i].grade.back()] = i;
-        }
     }
     
     
@@ -3129,7 +3135,12 @@ std::pair<Matrix, hash_map<size_t, grade_t>> compute_presentation_2p(Matrix& ima
         grade_t& v = column.grade;
         
         /* Initialize Macaulay matrix */
-        for( size_t i=0; i<=index_map_high[v.back()]; i++ ){
+        const auto active_kernel_count = std::upper_bound(
+            generating_set_kernel.begin(), generating_set_kernel.end(), v.back(),
+            [](const auto grade, const auto& generator) {
+                return grade < generator.grade.back();
+            }) - generating_set_kernel.begin();
+        for( size_t i=0; i<static_cast<size_t>(active_kernel_count); i++ ){
             if(generating_set_kernel[i].size()>0 && generating_set_kernel[i].grade[0] <= v[0]){
                 pivot = generating_set_kernel[i].get_pivot().get_index();
                 if(pivot_map[pivot] > -1 && pivot_map[pivot] < i){
@@ -3159,7 +3170,7 @@ std::pair<Matrix, hash_map<size_t, grade_t>> compute_presentation_2p(Matrix& ima
             if(pivot != -1){
                 if(pivot_map[pivot] == -1){
                     std::cerr << "Cannot express image column in terms of kernel. Throwing exception...";
-                    throw "Failed to express image column in terms of kernel generating set.";
+                    throw std::runtime_error("Failed to express image column in terms of kernel generating set.");
                 }
                 column.plus(generating_set_kernel[pivot_map[pivot]]);
             }else{
@@ -3260,7 +3271,7 @@ std::pair<Matrix, hash_map<size_t, grade_t>> compute_presentation_schreyer(Matri
                 }
             }
             if(!has_eliminated){
-                throw "Cannot express image column in terms of kernel.";
+                throw std::runtime_error("Cannot express image column in terms of kernel.");
             }
             pivot = working_column.get_pivot_index();
         }
@@ -3295,7 +3306,7 @@ std::pair<Matrix, hash_map<size_t, grade_t>> compute_presentation_schreyer(Matri
         }
         if(debug){
             if(syz_column.grade != column.grade){
-                throw "Grade of columns has changed.";
+                throw std::runtime_error("Grade of columns has changed.");
             }
             SignatureColumn ker_column(syz_column.grade, syz_column.signature_index);
             SignatureColumn copy(column);
@@ -3311,7 +3322,7 @@ std::pair<Matrix, hash_map<size_t, grade_t>> compute_presentation_schreyer(Matri
                 column.print();
                 std::cout << "\n";
                 ker_column.print();
-                throw "Column non-zero";
+                throw std::runtime_error("Column non-zero");
             }
         }
         if(column.get_pivot().get_index() != -1){
@@ -3509,7 +3520,7 @@ Landscape computeLandscapeNaive(Matrix presentation, std::vector<grade_t> row_gr
                 }
                 
                 if ( pivot_index != reduced_basis.size() ) {
-                    throw "not basis";
+                    throw std::runtime_error("not basis");
                 }
                 
                 // Reindex reduced_basis
@@ -3543,7 +3554,7 @@ Landscape computeLandscapeNaive(Matrix presentation, std::vector<grade_t> row_gr
                     while(!I[i].empty()) {
                         column_entry_t p = I[i].pop_pivot();
                         if ( p.get_index() != i ) {
-                            throw "Non-identity matrix";
+                            throw std::runtime_error("Non-identity matrix");
                         }
                     }
                 }*/
@@ -3686,7 +3697,7 @@ Landscape computeLandscapeNaive_diag(Matrix presentation, std::vector<grade_t> r
                 }
                 
                 if ( pivot_index != reduced_basis.size() ) {
-                    throw "not basis";
+                    throw std::runtime_error("not basis");
                 }
                 
                 // Reindex reduced_basis
@@ -3720,7 +3731,7 @@ Landscape computeLandscapeNaive_diag(Matrix presentation, std::vector<grade_t> r
                     while(!I[i].empty()) {
                         column_entry_t p = I[i].pop_pivot();
                         if ( p.get_index() != i ) {
-                            throw "Non-identity matrix";
+                            throw std::runtime_error("Non-identity matrix");
                         }
                     }
                 }
@@ -3854,7 +3865,7 @@ Metric* parse_metric(int metric_index){
         case 0:
             return new SquaredEuclideanMetric();
         default:
-            throw "Failed to parse metric";
+            throw std::runtime_error("Failed to parse metric");
     }
 }
 
@@ -3866,7 +3877,7 @@ Filter* parse_filter(int filter_index){
         case -1:
             return new XFilter(0); //TODO: implement more filters.
         default:
-            throw "Failed to parse metric";
+            throw std::runtime_error("Failed to parse metric");
     }
 }
 
@@ -3909,6 +3920,50 @@ GradedMatrix translateOutputMatrix(Matrix& matrix){
     return graded_matrix;
 }
 
+std::vector<int> grade_to_int_vector(const grade_t& grade){
+    std::vector<int> out;
+    for(size_t i=0; i<grade.size(); i++){
+        out.push_back((int)grade[i]);
+    }
+    return out;
+}
+
+GradedMatrix minimal_presentation_graded(Matrix& high_matrix, Matrix& low_matrix){
+    /* Minimal presentation of the homology of  C ->^{high_matrix} A ->^{low_matrix} B, with
+     row_grades listed in the order of the row indices used in 'matrix'. Two parameters use
+     computeKernel_2p and compute_presentation_2p, three use computeMinimalPresentation_3p, and
+     any other number uses computeMinimalPresentation. */
+    GradedMatrix graded_matrix;
+    if(low_matrix.empty()){
+        return graded_matrix; // A = 0, so the homology is 0.
+    }
+    size_t n_parameters = low_matrix[0].grade.size();
+    if(n_parameters == 2){
+        Matrix kernel = computeKernel_2p(low_matrix);
+        std::pair<Matrix, hash_map<size_t, grade_t>> presentation = compute_presentation_2p(high_matrix, kernel);
+        graded_matrix = translateOutputMatrix(presentation.first);
+        // compute_presentation_2p numbers the rows of its matrix 0, 1, ... in increasing order of
+        // the keys of the returned (unordered) row-grade map.
+        std::vector<size_t> rows;
+        for(auto& entry : presentation.second){
+            rows.push_back(entry.first);
+        }
+        std::sort(rows.begin(), rows.end());
+        for(size_t row : rows){
+            graded_matrix.row_grades.push_back(grade_to_int_vector(presentation.second[row]));
+        }
+    }else{
+        std::pair<Matrix, std::vector<grade_t>> presentation = n_parameters == 3
+            ? computeMinimalPresentation_3p(high_matrix, low_matrix)
+            : computeMinimalPresentation(high_matrix, low_matrix);
+        graded_matrix = translateOutputMatrix(presentation.first);
+        for(auto& grade : presentation.second){
+            graded_matrix.row_grades.push_back(grade_to_int_vector(grade));
+        }
+    }
+    return graded_matrix;
+}
+
 GradedMatrix compute_kernel(std::vector<std::vector<int>>& matrix, std::vector<std::vector<int>>& row_grades, std::vector<std::vector<int>>& column_grades){
     Matrix M = translateInputMatrix(matrix, column_grades);
     Matrix kernel;
@@ -3937,25 +3992,11 @@ GradedMatrix presentation_FIrep(std::vector<std::vector<int>>& high_matrix, std:
     Matrix M_h = translateInputMatrix(high_matrix, column_grades_h);
     Matrix M_l = translateInputMatrix(low_matrix, column_grades_l);
     auto start = std::chrono::high_resolution_clock::now();
-    std::pair<Matrix, hash_map<size_t, grade_t>> presentation_output;
-    if(M_l.size()>0 && M_l[0].grade.size()==2){
-        Matrix kernel = computeKernel_2p(M_l);
-        presentation_output = compute_presentation_2p(M_h, kernel);
-    }else{
-        std::pair<Matrix, std::vector<grade_t>> minimal_presentation = computeMinimalPresentation_3p(M_h, M_l);
-    }
+    GradedMatrix graded_matrix = minimal_presentation_graded(M_h, M_l);
     auto stop = std::chrono::high_resolution_clock::now();
     auto duration = std::chrono::duration_cast<std::chrono::seconds>(stop - start);
     
     std::cout << "Time elapsed: " << duration.count() << " seconds" << std::endl;
-    GradedMatrix graded_matrix = translateOutputMatrix(presentation_output.first);
-    for(std::pair<size_t, grade_t> entry : presentation_output.second){
-        std::vector<int> row_grade;
-        for(size_t grade_index=0; grade_index<entry.second.size(); grade_index++){
-            row_grade.push_back((int)entry.second[grade_index]);
-        }
-        graded_matrix.row_grades.push_back(row_grade);
-    }
     return graded_matrix;
 }
 
@@ -3969,23 +4010,7 @@ GradedMatrix presentation_dm(std::vector<std::vector<std::vector<input_t>>>& dis
     for(auto& column : boundary_matrices.second){
         input_copy.push_back(SignatureColumn(column.grade, 0, column));
     }
-    std::pair<Matrix, hash_map<size_t, grade_t>> presentation;
-    if(boundary_matrices.second.size()>0 && boundary_matrices.second[0].grade.size()==2){
-        Matrix kernel = computeKernel_2p(boundary_matrices.second);
-        presentation = compute_presentation_2p(boundary_matrices.first, kernel);
-    }else{
-        std::pair<Matrix, Matrix> gbs = computeGroebnerBases(boundary_matrices.second);
-        std::pair<Matrix, std::vector<grade_t>> minimal_presentation = computeMinimalPresentation_3p(boundary_matrices.first, gbs.second);
-    }
-    GradedMatrix graded_matrix = translateOutputMatrix(presentation.first);
-    for(std::pair<size_t, grade_t> entry : presentation.second){
-        std::vector<int> row_grade;
-        for(size_t grade_index=0; grade_index<entry.second.size(); grade_index++){
-            row_grade.push_back((int)entry.second[grade_index]);
-        }
-        graded_matrix.row_grades.push_back(row_grade);
-    }
-    return graded_matrix;
+    return minimal_presentation_graded(boundary_matrices.first, boundary_matrices.second);
 }
 
 GradedMatrix presentation(std::vector<std::vector<input_t>>& _points, std::vector<int>& _metrics, std::vector<input_t>& _max_metric_values, std::vector<int>& _filters, int hom_dim){
@@ -3994,7 +4019,7 @@ GradedMatrix presentation(std::vector<std::vector<input_t>>& _points, std::vecto
         metrics.push_back(parse_metric(_metrics[i]));
     }
     std::vector<Filter*> filters;
-    for(size_t i=0; i<filters.size(); i++){
+    for(size_t i=0; i<_filters.size(); i++){
         filters.push_back(parse_filter(_filters[i]));
     }
     std::vector<input_t> max_metric_values;
@@ -4016,22 +4041,7 @@ GradedMatrix presentation(std::vector<std::vector<input_t>>& _points, std::vecto
     for(auto& column : boundary_matrices.second){
         input_copy.push_back(SignatureColumn(column.grade, 0, column));
     }
-    std::pair<Matrix, hash_map<size_t, grade_t>> presentation;
-    if(boundary_matrices.second.size()>0 && boundary_matrices.second[0].grade.size()==2){
-        Matrix kernel = computeKernel_2p(boundary_matrices.second);
-        presentation = compute_presentation_2p(boundary_matrices.first, kernel);
-    }else{
-        std::pair<Matrix, std::vector<grade_t>> minimal_presentation = computeMinimalPresentation_3p(boundary_matrices.first, boundary_matrices.second);
-    }
-    GradedMatrix graded_matrix = translateOutputMatrix(presentation.first);
-    for(std::pair<size_t, grade_t> entry : presentation.second){
-        std::vector<int> row_grade;
-        for(size_t grade_index=0; grade_index<entry.second.size(); grade_index++){
-            row_grade.push_back((int)entry.second[grade_index]);
-        }
-        graded_matrix.row_grades.push_back(row_grade);
-    }
-    return graded_matrix;
+    return minimal_presentation_graded(boundary_matrices.first, boundary_matrices.second);
 }
 
 std::vector<int> translate_grade(grade_t _grade) {
@@ -4205,7 +4215,7 @@ void critical_points_geometric_pres(){
                 c.pop_pivot();
             }
             if(z.get_pivot_index() != -1){
-                throw "Image does not map to kernel";
+                throw std::runtime_error("Image does not map to kernel");
             }
         }
         
@@ -4354,4 +4364,3 @@ int main(int argc, char** argv) {
     
     exit(0);
 }
-

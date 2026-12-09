@@ -2,6 +2,7 @@
 #define MPH_MATRIX_INCLUDED
 
 #include "signatureColumn.h"
+#include <stdexcept>
 
 struct Matrix : std::vector<SignatureColumn>{
     /** Encodes a matrix as a list of columns represented as lazy heaps. **/
@@ -242,7 +243,7 @@ public:
                 return values[key%keys.size()][i];
             }
         }
-        throw "Could not find the values corresponding to key: "+std::to_string(key);
+        throw std::runtime_error("Could not find the values corresponding to key: "+std::to_string(key));
         return -1;
     }
     
@@ -356,7 +357,7 @@ Matrix inverse(Matrix& M) {
             pivot = working_column.get_pivot().get_index();
         }
         if (pivot != -1) {
-            throw "Failed to compute inverse";
+            throw std::runtime_error("Failed to compute inverse");
         }
         SignatureColumn inv_col(M[i].grade, M[i].get_pivot().get_index(), working_column.syzygy);
         M_inv.push_back(inv_col);
