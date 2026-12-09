@@ -2496,7 +2496,7 @@ std::pair<Matrix, std::vector<grade_t>> computeMinimalPresentation(Matrix& image
                         if(is_new){
                             SignatureColumn working_column = gb_columns[column_index];
                             SyzColumn syz_column = SyzColumn();
-                            syz_column.push(column_entry_t(1, column_index));
+                            syz_column.push(column_entry_t(1, i));
                             SignatureColumn syz(working_column.grade, GBH.size(), syz_column);
                             syz.syzygy.push(column_entry_t(1, GBH.size()));
                             GBH.push_back(std::vector<signature_t>());
@@ -2989,7 +2989,7 @@ std::pair<Matrix, std::vector<grade_t>> computeMinimalPresentation_3p(Matrix& im
                         if(is_new){
                             SignatureColumn working_column = gb_columns[column_index];
                             SyzColumn syz_column = SyzColumn();
-                            syz_column.push(column_entry_t(1, column_index));
+                            syz_column.push(column_entry_t(1, i));
                             SignatureColumn syz(working_column.grade, GBH.size(), syz_column);
                             syz.syzygy.push(column_entry_t(1, GBH.size()));
                             GBH.push_back(std::vector<signature_t>());
