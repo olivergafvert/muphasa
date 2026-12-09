@@ -2,6 +2,7 @@
 #define MPH_IO_INCLUDED
 
 #include <iostream>
+#include <stdexcept>
 #include <vector>
 #include "utils.h"
 #include "signatureColumn.h"
@@ -444,7 +445,7 @@ template <typename T> void add_boundary_columns_multicritical(std::vector<Simple
             size_t m = map[vertices];
             low_vertices = low_simplices[map[vertices]-diff].vertices;
             if( low_vertices != high_vertices){
-                throw " Inconsistent basis ";
+                throw std::runtime_error(" Inconsistent basis ");
             }
             column.push(column_entry_t(coeff, map[vertices]-diff));
             //coeff *= -1; //TODO: handle more types of coefficients than F_2.
@@ -881,7 +882,7 @@ void verify_kernel(Matrix& kernel, Matrix& map){
         index_t pivot = result.get_pivot().get_index();
         if(pivot!=-1){
             std::cerr << "Column is not in kernel of map";
-            throw "Kernel verification failed.";
+            throw std::runtime_error("Kernel verification failed.");
         }
     }
     std::cout << "Finished verifying kernel of map.";
