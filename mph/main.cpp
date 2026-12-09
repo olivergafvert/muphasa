@@ -4001,7 +4001,7 @@ GradedMatrix presentation(std::vector<std::vector<input_t>>& _points, std::vecto
         metrics.push_back(parse_metric(_metrics[i]));
     }
     std::vector<Filter*> filters;
-    for(size_t i=0; i<filters.size(); i++){
+    for(size_t i=0; i<_filters.size(); i++){
         filters.push_back(parse_filter(_filters[i]));
     }
     std::vector<input_t> max_metric_values;
