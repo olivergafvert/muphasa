@@ -6,7 +6,7 @@ Muphasa is a software to compute presentations of multi-parameter persistent hom
 
 To install Muphasa you need CMake. There are two options:
 
-- If you want to install Muphasa, together with its Python package and interface, you should use the script [/scripts/install_python_interface](https://github.com/olivergafvert/muphasa/blob/main/scripts/install_python_interface) . You might need additional permitions.
+- If you want to install Muphasa, together with its Python package and interface, you should use the script [/scripts/install_python_interface](https://github.com/olivergafvert/muphasa/blob/main/scripts/install_python_interface) . You might need additional permissions.
 
 - If you want to compile only its console version, you can use the following lines, 
    ```
@@ -30,3 +30,5 @@ We thank the following contributors for identifying and fixing bugs in Muphasa. 
 
 - Katherine Benjamin and Silviana Amethyst ([Muphasa fork](https://github.com/katherine-benjamin/muphasa)).
 - David Loiseaux ([Multipers](https://github.com/davidlapous/multipers)).
+
+Additional bugs were identified and fixed by Claude Opus 5.5.
