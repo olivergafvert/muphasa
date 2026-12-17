@@ -26,9 +26,10 @@ To install Muphasa you need CMake. There are two options:
   ```
 ## Acknowledgments
 
-We thank the following contributors for identifying and fixing bugs in Muphasa. Their fixes have been incorporated into this repository:
-
+We thank the following contributors for identifying and fixing bugs in Muphasa:
 - Katherine Benjamin and Silviana Amethyst ([Muphasa fork](https://github.com/katherine-benjamin/muphasa)).
 - David Loiseaux ([Multipers](https://github.com/davidlapous/multipers)).
 
-Additional bugs were identified and fixed by Claude Opus 5.5.
+We also used Claude Opus 5.5 to identify and fix additional bugs.
+
+These fixes were incorporated into the repository on December 9, 2026.
